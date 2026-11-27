@@ -1,0 +1,21 @@
+User tinyproxy
+Group tinyproxy
+
+Port {{ http_proxy_port }}
+Listen {{ vpn_public_endpoint }}
+Bind {{ vpn_exit_ipv4 if vpn_exit_ipv4 | default('') | length > 0 else ansible_default_ipv4.address }}
+Timeout 600
+
+DefaultErrorFile "/usr/share/tinyproxy/default.html"
+StatFile "/usr/share/tinyproxy/stats.html"
+Syslog On
+LogLevel Connect
+PidFile "/run/tinyproxy/tinyproxy.pid"
+
+MaxClients 40
+BasicAuth {{ http_proxy_username }} {{ http_proxy_password }}
+
+ConnectPort 443
+ConnectPort 80
+
+ViaProxyName "tinyproxy"

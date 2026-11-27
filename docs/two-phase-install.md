@@ -128,7 +128,9 @@ scripts/deploy-server main 1.2.3.4
 
 `VPN_PHASE=core|monitoring|exporter|all` эквивалентна `--phase`.
 `VPN_SPLIT_IP=no` отменяет разделение, `VPN_DISABLE_IPV6=no` возвращает прежнюю
-политику IPv6. `VPN_INSTALL_MTPROTO` и `VPN_INSTALL_SOCKS5` сохранены.
+политику IPv6. `VPN_INSTALL_MTPROTO` и `VPN_INSTALL_HTTP_PROXY` сохранены.
+Старое имя `VPN_INSTALL_SOCKS5` временно принимается как совместимый алиас для
+HTTP proxy.
 Явный `--phase core` никогда не предлагает установку мониторинга.
 
 Настройки мониторинга и секреты повторного запуска хранятся на VPS в

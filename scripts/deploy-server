@@ -15,7 +15,7 @@ MAIN_IP="${VPN_MAIN_IP:-}"
 RESERVE_IP="${VPN_RESERVE_IP:-}"
 CLIENT_COUNT="${VPN_CLIENT_COUNT:-}"
 INSTALL_MTPROTO="${VPN_INSTALL_MTPROTO:-}"
-INSTALL_SOCKS5="${VPN_INSTALL_SOCKS5:-}"
+INSTALL_HTTP_PROXY="${VPN_INSTALL_HTTP_PROXY:-${VPN_INSTALL_SOCKS5:-}}"
 TELEGRAM_ALERTS="${VPN_TELEGRAM_ALERTS:-}"
 TELEGRAM_BOT_TOKEN="${VPN_TELEGRAM_BOT_TOKEN:-}"
 TELEGRAM_CHAT_ID="${VPN_TELEGRAM_CHAT_ID:-}"
@@ -210,7 +210,7 @@ state_value() {
 }
 CLIENT_COUNT="${CLIENT_COUNT:-$(state_value vpn_client_count)}"
 INSTALL_MTPROTO="${INSTALL_MTPROTO:-$(state_value install_mtproto)}"
-INSTALL_SOCKS5="${INSTALL_SOCKS5:-$(state_value install_socks5)}"
+INSTALL_HTTP_PROXY="${INSTALL_HTTP_PROXY:-$(state_value install_http_proxy)}"
 INVENTORY_PATH="$PWD/inventories/managed/$SERVER_IP/hosts.yml"
 MONITORING_EXTRA_VARS_FILE=""
 NETWORK_VARS_FILE="$(mktemp)"
@@ -335,7 +335,7 @@ fi
 
 printf -v LAST_CLIENT_ID "client-%03d" "$CLIENT_COUNT"
 INSTALL_MTPROTO="$(normalize_yes_no "$INSTALL_MTPROTO" "Установить MTProto proxy для Telegram?")"
-INSTALL_SOCKS5="$(normalize_yes_no "$INSTALL_SOCKS5" "Установить SOCKS5 proxy для Telegram?")"
+INSTALL_HTTP_PROXY="$(normalize_yes_no "$INSTALL_HTTP_PROXY" "Установить HTTP CONNECT proxy для VS Code/Codex?")"
 
 
   mapfile -t PUBLIC_IPS < <(python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)["addresses"]))' <<<"$DISCOVERY")
@@ -381,13 +381,13 @@ INSTALL_SOCKS5="$(normalize_yes_no "$INSTALL_SOCKS5" "Установить SOCKS
   DISABLE_IPV6="${VPN_DISABLE_IPV6:-$(state_value vpn_disable_ipv6)}"
   if [ -z "$DISABLE_IPV6" ]; then DISABLE_IPV6="$(ask_tty 'Отключить IPv6 для пользовательского VPN-трафика? [Y/n] ' || true)"; DISABLE_IPV6="${DISABLE_IPV6:-yes}"; fi
   DISABLE_IPV6="$(normalize_yes_no "$DISABLE_IPV6" '')"
-  export ENTRY_IP EXIT_IP DISABLE_IPV6 ADDITIONAL_IP CLIENT_COUNT INSTALL_MTPROTO INSTALL_SOCKS5
+  export ENTRY_IP EXIT_IP DISABLE_IPV6 ADDITIONAL_IP CLIENT_COUNT INSTALL_MTPROTO INSTALL_HTTP_PROXY
   python3 - "$NETWORK_VARS_FILE" <<'PY'
 import json, os, sys
 data = dict(vpn_public_endpoint=os.environ['ENTRY_IP'], vpn_exit_ipv4=os.environ['EXIT_IP'],
             vpn_disable_ipv6=os.environ['DISABLE_IPV6']=='true', vpn_additional_ipv4=os.environ['ADDITIONAL_IP'],
             vpn_client_count=int(os.environ['CLIENT_COUNT']), install_mtproto=os.environ['INSTALL_MTPROTO']=='true',
-            install_socks5=os.environ['INSTALL_SOCKS5']=='true')
+            install_http_proxy=os.environ['INSTALL_HTTP_PROXY']=='true')
 with open(sys.argv[1], 'w') as stream: json.dump(data, stream)
 PY
 fi
@@ -406,15 +406,15 @@ if [ "$PHASE" = all ] || [ "$PHASE" = core ]; then
     ssh "${SSH_ARGS[@]}" "root@$SERVER_IP" "cat /var/lib/vpn/$name" > "$EXPORT_DIR/$name.tmp"
     mv "$EXPORT_DIR/$name.tmp" "$EXPORT_DIR/$name"
   done
-  if [ "$INSTALL_MTPROTO" = true ] || [ "$INSTALL_SOCKS5" = true ]; then
-    ssh "${SSH_ARGS[@]}" "root@$SERVER_IP" 'cat /var/lib/vpn/telegram-proxy-links.txt' > "$EXPORT_DIR/telegram-proxy-links.txt"
+  if [ "$INSTALL_MTPROTO" = true ] || [ "$INSTALL_HTTP_PROXY" = true ]; then
+    ssh "${SSH_ARGS[@]}" "root@$SERVER_IP" 'cat /var/lib/vpn/proxy-access.txt' > "$EXPORT_DIR/proxy-access.txt"
   fi
   echo "VPN готов за $(format_duration "$(( $(date +%s) - DEPLOY_STARTED_AT ))"). Клиентские данные: $EXPORT_DIR"
   print_client_data() {
   echo "Ссылки AmneziaVPN: $EXPORT_DIR/amnezia-vpn-links.txt"
   echo "На VPS: /var/lib/vpn/amnezia-vpn-links.txt"
   cat "$EXPORT_DIR/xray-client-links.txt" "$EXPORT_DIR/xray-experimental-client-links.txt"
-  if [ -f "$EXPORT_DIR/telegram-proxy-links.txt" ]; then cat "$EXPORT_DIR/telegram-proxy-links.txt"; fi
+  if [ -f "$EXPORT_DIR/proxy-access.txt" ]; then cat "$EXPORT_DIR/proxy-access.txt"; fi
   echo "Конфигурации AmneziaWG: $EXPORT_DIR/amneziawg-client-configs.txt"
   echo "Xray через TUN (sing-box, весь IPv4/IPv6 в VPN): $EXPORT_DIR/xray-tun-client.json"
   }

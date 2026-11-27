@@ -61,7 +61,7 @@ scripts/rotate-endpoint
 Обновлённые клиентские файлы сохраняются в `exports/<текущий SSH IP>/`.
 На VPS обновляются `/var/lib/vpn/client-*.awg.conf`, `amneziawg-client-configs.txt`,
 `amnezia-vpn-links.txt`, `client-links.txt`, обе ссылки Xray и, если есть,
-`xray-tun-client.json` и `telegram-proxy-links.txt`.
+`xray-tun-client.json` и `proxy-access.txt`.
 Ссылки получают новый входной IP, ключи и UUID сохраняются.
 
 В консоли сразу выводится блок с путями Amnezia, двумя ссылками Xray и ссылками

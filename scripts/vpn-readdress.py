@@ -36,6 +36,10 @@ def public_ip(value):
 
 def inspect():
     state = json.loads((STATE/'deployment.json').read_text()) if (STATE/'deployment.json').exists() else {}
+    if state and 'install_http_proxy' not in state:
+        state['install_http_proxy'] = state.pop(
+            'install_socks5',
+            (STATE/'http-proxy-password').exists() or (STATE/'socks5-password').exists())
     client = (STATE/'client-001.awg.conf').read_text()
     entry = re.search(r'^Endpoint\s*=\s*([^:\s]+):', client, re.M).group(1)
     config = json.loads(XRAY.read_text())
@@ -47,7 +51,8 @@ def inspect():
         state = {'vpn_client_count':constants['CLIENT_COUNT'],
                  'vpn_disable_ipv6':constants.get('BLOCK_IPV6', False),
                  'install_mtproto':(STATE/'mtproto-secret').exists(),
-                 'install_socks5':(STATE/'socks5-password').exists()}
+                 'install_http_proxy':((STATE/'http-proxy-password').exists()
+                                       or (STATE/'socks5-password').exists())}
     addresses = sorted({item['local'] for link in json.loads(run('ip', '-j', '-4', 'address', 'show'))
                         if link['ifname'] != 'lo' for item in link.get('addr_info', [])
                         if ipaddress.IPv4Address(item['local']).is_global
@@ -194,9 +199,14 @@ def plan(entry, exit_ip, old_management='', new_management='', monitor_only=Fals
                     if outbound.get('type') == 'vless':
                         outbound['server'] = entry
                 update(tun, json.dumps(config, indent=2) + '\n')
-            telegram = STATE/'telegram-proxy-links.txt'
-            if telegram.exists():
-                update(telegram, re.sub(r'(?<=server=)[^&\s]+', entry, telegram.read_text()))
+            proxy_access = STATE/'proxy-access.txt'
+            if proxy_access.exists():
+                access_text = re.sub(r'(?<=server=)[^&\s]+', entry, proxy_access.read_text())
+                access_text = re.sub(
+                    r'(?m)^(http://[^@\s]+@)[^:/\s]+(?=:\d+)',
+                    lambda match: match[1] + entry,
+                    access_text)
+                update(proxy_access, access_text)
         saved = current['state'] | {'vpn_public_endpoint':entry, 'vpn_exit_ipv4':exit_ip}
         path = STATE/'deployment.json'
         encoded = (json.dumps(saved, indent=2) + '\n').encode()

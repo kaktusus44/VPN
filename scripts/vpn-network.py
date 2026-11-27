@@ -63,13 +63,19 @@ def discover():
     addresses = configured_public_ipv4s()
     state = Path("/var/lib/vpn/deployment.json")
     saved = json.loads(state.read_text()) if state.exists() else {}
+    if saved and 'install_http_proxy' not in saved:
+        saved['install_http_proxy'] = saved.pop(
+            'install_socks5',
+            Path('/var/lib/vpn/http-proxy-password').exists()
+            or Path('/var/lib/vpn/socks5-password').exists())
     # Upgrade existing deployments without silently removing peers or optional proxies.
     awg = Path('/etc/amnezia/amneziawg/awg0.conf')
     if not saved and awg.exists():
         text = awg.read_text()
         saved = {'vpn_client_count': text.count('[Peer]'),
                  'install_mtproto': Path('/var/lib/vpn/mtproto-secret').exists(),
-                 'install_socks5': Path('/var/lib/vpn/socks5-password').exists()}
+                 'install_http_proxy': (Path('/var/lib/vpn/http-proxy-password').exists()
+                                        or Path('/var/lib/vpn/socks5-password').exists())}
         client = Path('/var/lib/vpn/client-001.awg.conf')
         if client.exists():
             for line in client.read_text().splitlines():

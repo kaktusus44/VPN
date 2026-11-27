@@ -5,7 +5,7 @@ SERVER_IP="${1:-}"
 SERVER_ROLE="${2:-}"
 CLIENT_COUNT="${VPN_CLIENT_COUNT:-}"
 INSTALL_MTPROTO="${VPN_INSTALL_MTPROTO:-}"
-INSTALL_SOCKS5="${VPN_INSTALL_SOCKS5:-}"
+INSTALL_HTTP_PROXY="${VPN_INSTALL_HTTP_PROXY:-${VPN_INSTALL_SOCKS5:-}}"
 TELEGRAM_ALERTS="${VPN_TELEGRAM_ALERTS:-}"
 TELEGRAM_BOT_TOKEN="${VPN_TELEGRAM_BOT_TOKEN:-}"
 TELEGRAM_CHAT_ID="${VPN_TELEGRAM_CHAT_ID:-}"
@@ -122,7 +122,7 @@ fi
 
 printf -v LAST_CLIENT_ID "client-%03d" "$CLIENT_COUNT"
 INSTALL_MTPROTO="$(normalize_yes_no "$INSTALL_MTPROTO" "Установить MTProto proxy для Telegram?")"
-INSTALL_SOCKS5="$(normalize_yes_no "$INSTALL_SOCKS5" "Установить SOCKS5 proxy для Telegram?")"
+INSTALL_HTTP_PROXY="$(normalize_yes_no "$INSTALL_HTTP_PROXY" "Установить HTTP CONNECT proxy для VS Code/Codex?")"
 
 if [ "$SERVER_ROLE" = "main" ]; then
   if [ -z "$TELEGRAM_ALERTS" ]; then
@@ -219,7 +219,7 @@ cat <<EOF
   IP: $SERVER_IP
   Amnezia клиентов: $CLIENT_COUNT
   MTProto proxy: $INSTALL_MTPROTO
-  SOCKS5 proxy: $INSTALL_SOCKS5
+  HTTP CONNECT proxy: $INSTALL_HTTP_PROXY
 
 Что произойдёт:
   1. read-only preflight
@@ -229,7 +229,7 @@ cat <<EOF
   5. итоговый read-only preflight
 
 Что reset удаляет/останавливает:
-  awg/wg/xray/unbound/fail2ban/vpn-custom-exporter, MTProto и SOCKS5
+  awg/wg/xray/unbound/fail2ban/vpn-custom-exporter, MTProto и HTTP proxy
   UFW rules/package
   управляемые VPN config files и /var/lib/vpn
 
@@ -270,7 +270,7 @@ echo "==> [2/5] Destroy managed VPN stack"
 echo
 echo "==> [3/5] Deploy current managed VPN stack"
 "$ANSIBLE_PLAYBOOK_BIN" -i inventories/test/hosts.yml playbooks/vpn-core.yml \
-  -e "vpn_client_count=$CLIENT_COUNT install_mtproto=$INSTALL_MTPROTO install_socks5=$INSTALL_SOCKS5"
+  -e "vpn_client_count=$CLIENT_COUNT install_mtproto=$INSTALL_MTPROTO install_http_proxy=$INSTALL_HTTP_PROXY"
 
 wait_for_ssh "После VPN core"
 
@@ -309,11 +309,11 @@ scripts/check-server "$SERVER_IP" "$SERVER_ROLE"
 DEPLOY_FINISHED_AT="$(date +%s)"
 DEPLOY_DURATION_SECONDS=$((DEPLOY_FINISHED_AT - DEPLOY_STARTED_AT))
 DEPLOY_DURATION="$(format_duration "$DEPLOY_DURATION_SECONDS")"
-if [ "$INSTALL_MTPROTO" = true ] || [ "$INSTALL_SOCKS5" = true ]; then
+if [ "$INSTALL_MTPROTO" = true ] || [ "$INSTALL_HTTP_PROXY" = true ]; then
   PROXY_LINKS="$(ssh -i "$SSH_KEY_PATH" -o BatchMode=yes "root@$SERVER_IP" \
-    "cat /var/lib/vpn/telegram-proxy-links.txt")"
+    "cat /var/lib/vpn/proxy-access.txt")"
 else
-  PROXY_LINKS="MTProto и SOCKS5 не выбраны."
+  PROXY_LINKS="MTProto и HTTP proxy не выбраны."
 fi
 
 cat <<EOF
@@ -324,7 +324,7 @@ cat <<EOF
   IP: $SERVER_IP
   Amnezia клиентов: $CLIENT_COUNT
   MTProto proxy: $INSTALL_MTPROTO (TCP/9444)
-  SOCKS5 proxy: $INSTALL_SOCKS5 (TCP/1080)
+  HTTP CONNECT proxy: $INSTALL_HTTP_PROXY (TCP/8888)
 
 Что сделано:
   preflight до reset: выполнен
@@ -348,9 +348,9 @@ cat <<EOF
   /var/lib/vpn/amneziawg-client-configs.txt # $CLIENT_COUNT .awg.conf подряд
   /var/lib/vpn/client-001.awg.conf .. /var/lib/vpn/$LAST_CLIENT_ID.awg.conf
   /var/lib/vpn/client-links.txt             # индекс экспортов + Xray/VLESS links
-  /var/lib/vpn/telegram-proxy-links.txt     # Telegram proxy links, если выбраны
+  /var/lib/vpn/proxy-access.txt     # Доступ к MTProto/HTTP proxy, если выбраны
 
-Telegram-ссылки:
+Доступ к proxy:
 $PROXY_LINKS
 
 Следующий этап:
@@ -360,6 +360,6 @@ $PROXY_LINKS
 
 Повторить:
   cd "$PWD"
-  VPN_CLIENT_COUNT=$CLIENT_COUNT VPN_INSTALL_MTPROTO=$INSTALL_MTPROTO VPN_INSTALL_SOCKS5=$INSTALL_SOCKS5 scripts/redeploy-server $SERVER_IP $SERVER_ROLE
+  VPN_CLIENT_COUNT=$CLIENT_COUNT VPN_INSTALL_MTPROTO=$INSTALL_MTPROTO VPN_INSTALL_HTTP_PROXY=$INSTALL_HTTP_PROXY scripts/redeploy-server $SERVER_IP $SERVER_ROLE
 ===== КОНЕЦ ИТОГА =====
 EOF

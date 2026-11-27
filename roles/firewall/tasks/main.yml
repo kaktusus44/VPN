@@ -30,17 +30,17 @@
     proto: udp
   loop: "{{ vpn_public_udp_ports }}"
 
-- name: Allow optional Telegram proxy TCP ports
+- name: Allow optional proxy TCP ports
   community.general.ufw:
     rule: allow
     port: "{{ item.port }}"
     proto: tcp
   loop:
     - { port: "{{ mtproto_port }}", enabled: "{{ install_mtproto }}" }
-    - { port: "{{ socks5_port }}", enabled: "{{ install_socks5 }}" }
+    - { port: "{{ http_proxy_port }}", enabled: "{{ install_http_proxy }}" }
   when: item.enabled | bool
 
-- name: Remove firewall rules for disabled Telegram proxies
+- name: Remove firewall rules for disabled optional proxies
   community.general.ufw:
     rule: allow
     port: "{{ item.port }}"
@@ -48,8 +48,16 @@
     delete: true
   loop:
     - { port: "{{ mtproto_port }}", enabled: "{{ install_mtproto }}" }
-    - { port: "{{ socks5_port }}", enabled: "{{ install_socks5 }}" }
+    - { port: "{{ http_proxy_port }}", enabled: "{{ install_http_proxy }}" }
   when: not (item.enabled | bool)
+  failed_when: false
+
+- name: Remove legacy Dante firewall rule
+  community.general.ufw:
+    rule: allow
+    port: "1080"
+    proto: tcp
+    delete: true
   failed_when: false
 
 - name: Deny forbidden public ports

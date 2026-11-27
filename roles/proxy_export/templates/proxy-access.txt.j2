@@ -1,0 +1,3 @@
+{% if install_mtproto | bool %}https://t.me/proxy?server={{ vpn_public_endpoint }}&port={{ mtproto_port }}&secret={{ mtproto_secret }}
+{% endif %}{% if install_http_proxy | bool %}http://{{ http_proxy_username | urlencode }}:{{ http_proxy_password | urlencode }}@{{ vpn_public_endpoint }}:{{ http_proxy_port }}
+{% endif %}

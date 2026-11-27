@@ -1,5 +1,5 @@
 ---
-- name: Restart danted
+- name: Restart tinyproxy
   ansible.builtin.systemd:
-    name: danted
+    name: tinyproxy
     state: restarted

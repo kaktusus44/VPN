@@ -1,0 +1,21 @@
+---
+- name: Export optional proxy access details
+  ansible.builtin.template:
+    src: proxy-access.txt.j2
+    dest: "{{ proxy_access_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: install_mtproto | bool or install_http_proxy | bool
+  no_log: true
+
+- name: Remove stale proxy access export when both proxies are disabled
+  ansible.builtin.file:
+    path: "{{ proxy_access_path }}"
+    state: absent
+  when: not (install_mtproto | bool) and not (install_http_proxy | bool)
+
+- name: Remove legacy Telegram proxy export
+  ansible.builtin.file:
+    path: /var/lib/vpn/telegram-proxy-links.txt
+    state: absent

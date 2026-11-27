@@ -26,7 +26,7 @@
       - python3-yaml
       - software-properties-common
   ansible.builtin.apt:
-    name: "{{ vpn_core_packages + (['docker.io'] if install_mtproto | bool and vpn_docker_check.rc != 0 else []) + (['dante-server'] if install_socks5 | bool else []) }}"
+    name: "{{ vpn_core_packages + (['docker.io'] if install_mtproto | bool and vpn_docker_check.rc != 0 else []) + (['tinyproxy'] if install_http_proxy | bool else []) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600

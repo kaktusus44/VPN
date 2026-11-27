@@ -1,0 +1,100 @@
+---
+- name: Check for legacy SOCKS5 password
+  ansible.builtin.stat:
+    path: /var/lib/vpn/socks5-password
+  register: legacy_socks5_password
+  when: install_http_proxy | bool
+
+- name: Check for HTTP proxy password
+  ansible.builtin.stat:
+    path: /var/lib/vpn/http-proxy-password
+  register: current_http_proxy_password
+  when: install_http_proxy | bool
+
+- name: Preserve the existing proxy password during Dante migration
+  ansible.builtin.copy:
+    remote_src: true
+    src: /var/lib/vpn/socks5-password
+    dest: /var/lib/vpn/http-proxy-password
+    owner: root
+    group: root
+    mode: "0600"
+  when:
+    - install_http_proxy | bool
+    - legacy_socks5_password.stat.exists
+    - not current_http_proxy_password.stat.exists
+  no_log: true
+
+- name: Generate HTTP proxy password once
+  ansible.builtin.shell: umask 077 && openssl rand -hex 12 > /var/lib/vpn/http-proxy-password
+  args:
+    creates: /var/lib/vpn/http-proxy-password
+  when: install_http_proxy | bool
+  no_log: true
+
+- name: Read HTTP proxy password
+  ansible.builtin.slurp:
+    src: /var/lib/vpn/http-proxy-password
+  register: http_proxy_password_raw
+  when: install_http_proxy | bool
+  no_log: true
+
+- name: Store HTTP proxy password for setup and export
+  ansible.builtin.set_fact:
+    http_proxy_password: "{{ http_proxy_password_raw.content | b64decode | trim }}"
+  when: install_http_proxy | bool
+  no_log: true
+
+- name: Configure Tinyproxy HTTP CONNECT server
+  ansible.builtin.template:
+    src: tinyproxy.conf.j2
+    dest: /etc/tinyproxy/tinyproxy.conf
+    owner: root
+    group: tinyproxy
+    mode: "0640"
+  when: install_http_proxy | bool
+  notify: Restart tinyproxy
+  no_log: true
+
+- name: Enable Tinyproxy HTTP CONNECT server
+  ansible.builtin.systemd:
+    name: tinyproxy
+    enabled: true
+    state: started
+  when: install_http_proxy | bool
+
+- name: Disable Tinyproxy when not requested
+  ansible.builtin.systemd:
+    name: tinyproxy
+    enabled: false
+    state: stopped
+  when: not (install_http_proxy | bool)
+  failed_when: false
+
+- name: Disable legacy Dante service after Tinyproxy migration
+  ansible.builtin.systemd:
+    name: danted
+    enabled: false
+    state: stopped
+  failed_when: false
+
+- name: Remove legacy Dante package and configuration
+  ansible.builtin.apt:
+    name: dante-server
+    state: absent
+    purge: true
+    lock_timeout: 1200
+  failed_when: false
+
+- name: Remove legacy Dante configuration
+  ansible.builtin.file:
+    path: /etc/danted.conf
+    state: absent
+
+- name: Remove legacy SOCKS5 password after migration
+  ansible.builtin.file:
+    path: /var/lib/vpn/socks5-password
+    state: absent
+  when:
+    - install_http_proxy | bool
+    - current_http_proxy_password.stat.exists or legacy_socks5_password.stat.exists

@@ -70,12 +70,14 @@ Grafana доступна через nginx HTTPS + Basic Auth; Alertmanager — �
 Prometheus — на `9445`. У Xray-exporter отдельный дашборд с TCP-соединениями,
 клиентскими IP, ASN и организациями провайдеров. UUID может быть общим.
 
-Если proxy выбраны, итоговый вывод содержит готовые Telegram-ссылки вида
-`https://t.me/proxy?...` и `https://t.me/socks?...`. Они также сохраняются на
-VPS в `/var/lib/vpn/telegram-proxy-links.txt`. MTProto по умолчанию использует
-`9444/tcp` (порт `9443` уже занят Alertmanager), SOCKS5 — `1080/tcp` и
+Если proxy выбраны, итоговый вывод содержит ссылку MTProto вида
+`https://t.me/proxy?...` и/или URL HTTP CONNECT proxy. Они также сохраняются на
+VPS в `/var/lib/vpn/proxy-access.txt`. MTProto по умолчанию использует
+`9444/tcp` (порт `9443` уже занят Alertmanager), Tinyproxy — `8888/tcp` и
 пользователя `proxyuser`. Секреты генерируются на VPS и сохраняются при обычном
-повторном deploy.
+повторном deploy. При обновлении старой установки пароль Dante/SOCKS5 переносится
+в Tinyproxy автоматически, после чего Dante, старое правило `1080/tcp` и старый
+файл экспорта удаляются.
 
 Запуск с заранее заданным числом клиентов:
 
@@ -83,12 +85,12 @@ VPS в `/var/lib/vpn/telegram-proxy-links.txt`. MTProto по умолчанию 
 VPN_CLIENT_COUNT=100 scripts/deploy-server main 1.2.3.4
 ```
 
-Запуск с обоими Telegram proxy:
+Запуск с MTProto и HTTP CONNECT proxy:
 
 ```bash
 VPN_CLIENT_COUNT=100 \
 VPN_INSTALL_MTPROTO=yes \
-VPN_INSTALL_SOCKS5=yes \
+VPN_INSTALL_HTTP_PROXY=yes \
 scripts/deploy-server main 1.2.3.4
 ```
 

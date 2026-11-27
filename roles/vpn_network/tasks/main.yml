@@ -42,4 +42,4 @@
   ansible.builtin.copy:
     dest: /var/lib/vpn/deployment.json
     mode: "0600"
-    content: "{{ {'vpn_public_endpoint': vpn_public_endpoint, 'vpn_exit_ipv4': vpn_exit_ipv4 | default(''), 'vpn_disable_ipv6': vpn_disable_ipv6 | default(false) | bool, 'vpn_client_count': vpn_client_count | int, 'install_mtproto': install_mtproto | bool, 'install_socks5': install_socks5 | bool} | to_nice_json }}\n"
+    content: "{{ {'vpn_public_endpoint': vpn_public_endpoint, 'vpn_exit_ipv4': vpn_exit_ipv4 | default(''), 'vpn_disable_ipv6': vpn_disable_ipv6 | default(false) | bool, 'vpn_client_count': vpn_client_count | int, 'install_mtproto': install_mtproto | bool, 'install_http_proxy': install_http_proxy | bool} | to_nice_json }}\n"

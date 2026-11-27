@@ -16,10 +16,10 @@ vpn_public_udp_ports:
 vpn_forbidden_public_ports:
   - 8877
 
-# Optional Telegram proxies. scripts/deploy-server passes the user's choices.
+# Optional proxies. scripts/deploy-server passes the user's choices.
 install_mtproto: false
-install_socks5: false
+install_http_proxy: false
 mtproto_port: 9444
-socks5_port: 1080
-socks5_username: proxyuser
-telegram_proxy_links_path: /var/lib/vpn/telegram-proxy-links.txt
+http_proxy_port: 8888
+http_proxy_username: proxyuser
+proxy_access_path: /var/lib/vpn/proxy-access.txt

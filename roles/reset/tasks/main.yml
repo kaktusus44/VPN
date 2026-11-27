@@ -17,6 +17,7 @@
     - prometheus
     - prometheus-alertmanager
     - grafana-server
+    - tinyproxy
     - danted
   failed_when: false
 
@@ -58,6 +59,7 @@
     - /var/lib/vpn
     - /var/lib/vpn-custom-exporter
     - /var/lib/vpn-asn
+    - /etc/tinyproxy/tinyproxy.conf
     - /etc/danted.conf
 
 - name: Remove managed MTProto container
@@ -84,6 +86,7 @@
       - prometheus
       - prometheus-alertmanager
       - grafana
+      - tinyproxy
       - dante-server
       - docker.io
     state: absent

@@ -36,7 +36,7 @@ class ReaddressTests(unittest.TestCase):
         m.GENERATOR.write_text(render('roles/amneziawg/templates/generate-amnezia-clients.py.j2', data))
         m.UNBOUND.write_text('server:\n  outgoing-interface: 1.1.1.1\n  do-ip6: no\n')
         state = dict(vpn_public_endpoint='8.8.8.8', vpn_exit_ipv4='1.1.1.1', vpn_client_count=2,
-                     vpn_disable_ipv6=True, install_mtproto=True, install_socks5=False)
+                     vpn_disable_ipv6=True, install_mtproto=True, install_http_proxy=False)
         (m.STATE/'deployment.json').write_text(json.dumps(state))
         for name in ['awg0.server.key','awg0.obfuscation.json','client-001.xray.uuid','xray-reality.keys',
                      'xray-reality.shortid','client-001.key','client-002.key','mtproto-secret']:
@@ -53,7 +53,7 @@ class ReaddressTests(unittest.TestCase):
         for name in ['client-links.txt','xray-client-links.txt','xray-experimental-client-links.txt']:
             (m.STATE/name).write_text('vless://preserved-uuid@8.8.8.8:8444?security=reality\n')
         (m.STATE/'xray-tun-client.json').write_text(json.dumps({'outbounds':[{'type':'vless','server':'8.8.8.8','uuid':'preserved-uuid'}]}))
-        (m.STATE/'telegram-proxy-links.txt').write_text('https://t.me/proxy?server=8.8.8.8&port=9444&secret=unchanged\nhttps://t.me/socks?server=8.8.8.8&port=1080&user=proxyuser&pass=unchanged\n')
+        (m.STATE/'proxy-access.txt').write_text('https://t.me/proxy?server=8.8.8.8&port=9444&secret=unchanged\nhttp://proxyuser:unchanged@8.8.8.8:8888\n')
         m.GRAFANA.write_text('[server]\ndomain = 8.8.8.8\nroot_url = https://8.8.8.8:443/\n')
         m.GRAFANA.chmod(0o640)
         (m.NGINX/'grafana.conf').write_text('server {\n server_name 8.8.8.8;\n}\n')
@@ -93,11 +93,12 @@ class ReaddressTests(unittest.TestCase):
         for name in ['client-001.awg.conf','client-002.awg.conf','amneziawg-client-configs.txt']:
             self.assertIn('Endpoint = 9.9.9.9:443', (m.STATE/name).read_text())
             self.assertIn('PrivateKey = client-secret', (m.STATE/name).read_text())
-        telegram = (m.STATE/'telegram-proxy-links.txt').read_text()
-        self.assertEqual(telegram.count('server=9.9.9.9'), 2)
+        telegram = (m.STATE/'proxy-access.txt').read_text()
+        self.assertEqual(telegram.count('server=9.9.9.9'), 1)
+        self.assertIn('http://proxyuser:unchanged@9.9.9.9:8888', telegram)
         self.assertNotIn('8.8.8.8', telegram)
         self.assertIn('secret=unchanged', telegram)
-        self.assertIn('user=proxyuser&pass=unchanged', telegram)
+        self.assertIn('proxyuser:unchanged@', telegram)
         tun = json.loads((m.STATE/'xray-tun-client.json').read_text())['outbounds'][0]
         self.assertEqual(tun['server'], '9.9.9.9')
         self.assertEqual(tun['uuid'], 'preserved-uuid')
@@ -196,7 +197,7 @@ echo '{"entry":"8.8.8.8","exit":"1.1.1.1","addresses":["8.8.8.8","9.9.9.9","1.1.
 elif [[ "$*" == *'amnezia-vpn-links.txt'* ]]; then echo 'AMNEZIA-SECRET'
 elif [[ "$*" == *'xray-client-links.txt'* ]]; then echo 'vless://preserved-uuid@9.9.9.9:8444?security=reality'
 elif [[ "$*" == *'xray-experimental-client-links.txt'* ]]; then echo 'vless://preserved-uuid@9.9.9.9:8443?type=xhttp'
-elif [[ "$*" == *'telegram-proxy-links.txt'* ]]; then printf 'https://t.me/proxy?server=9.9.9.9&port=9444&secret=test\\nhttps://t.me/socks?server=9.9.9.9&port=1080&user=test&pass=test\\n'
+elif [[ "$*" == *'proxy-access.txt'* ]]; then printf 'https://t.me/proxy?server=9.9.9.9&port=9444&secret=test\\nhttp://proxyuser:test@9.9.9.9:8888\\n'
 else echo 'vless://test-link'; fi
 '''
             for path,text in [(tools/'ssh',ssh),(tools/'ssh-keygen','#!/bin/bash\nexit 0\n'),
@@ -216,7 +217,7 @@ else echo 'vless://test-link'; fi
             self.assertNotIn('AMNEZIA-SECRET',result.stdout)
             client_output = result.stdout.split('==> Клиентские данные:')[-1]
             exports = root/'exports/9.9.9.9'
-            for name in ['xray-client-links.txt','xray-experimental-client-links.txt','telegram-proxy-links.txt']:
+            for name in ['xray-client-links.txt','xray-experimental-client-links.txt','proxy-access.txt']:
                 content = (exports/name).read_text().strip()
                 self.assertIn(content, client_output)
                 self.assertIn('/var/lib/vpn/'+name, client_output)
@@ -226,7 +227,7 @@ else echo 'vless://test-link'; fi
             self.assertIn('vless://preserved-uuid@9.9.9.9:8444', client_output)
             self.assertIn('vless://preserved-uuid@9.9.9.9:8443', client_output)
             self.assertIn('https://t.me/proxy?server=9.9.9.9', client_output)
-            self.assertIn('https://t.me/socks?server=9.9.9.9', client_output)
+            self.assertIn('http://proxyuser:test@9.9.9.9:8888', client_output)
             saved = json.loads((root/'inventories/managed/9.9.9.9/hosts.yml').read_text())
             hosts = saved['all']['children']['vpn_servers']['hosts']
             self.assertEqual(hosts['vpn-main']['ansible_host'],'9.9.9.9')

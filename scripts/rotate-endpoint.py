@@ -144,13 +144,13 @@ def main():
         exports.chmod(0o700)
         names = ['amnezia-vpn-links.txt','amneziawg-client-configs.txt','client-links.txt',
                  'xray-client-links.txt','xray-experimental-client-links.txt','xray-tun-client.json',
-                 'telegram-proxy-links.txt']
+                 'proxy-access.txt']
         copied = set()
         for name in names:
             # Older installations may not have the optional TUN export yet.
             result = subprocess.run(ssh+[remote,elevate+'cat /var/lib/vpn/'+name], capture_output=True)
             if result.returncode:
-                if name in ['xray-tun-client.json', 'telegram-proxy-links.txt']:
+                if name in ['xray-tun-client.json', 'proxy-access.txt']:
                     continue
                 raise RuntimeError('Не удалось скопировать клиентский файл: '+name)
             with tempfile.NamedTemporaryFile(dir=exports, delete=False) as stream:
@@ -167,9 +167,9 @@ def main():
                             ('Xray XHTTP Reality', 'xray-experimental-client-links.txt')]:
             print(f'{label} — на VPS: /var/lib/vpn/{name}; локально: {exports/name}')
             print((exports/name).read_text().strip())
-        if 'telegram-proxy-links.txt' in copied and (exports/'telegram-proxy-links.txt').read_text().strip():
-            print(f'Telegram-прокси — на VPS: /var/lib/vpn/telegram-proxy-links.txt; локально: {exports/"telegram-proxy-links.txt"}')
-            print((exports/'telegram-proxy-links.txt').read_text().strip())
+        if 'proxy-access.txt' in copied and (exports/'proxy-access.txt').read_text().strip():
+            print(f'Доступ к proxy — на VPS: /var/lib/vpn/proxy-access.txt; локально: {exports/"proxy-access.txt"}')
+            print((exports/'proxy-access.txt').read_text().strip())
         if entry != snapshot['entry']:
             print('Входной IP изменён: импортируйте обновлённые профили/ссылки на клиентах.')
         if old_management != address:

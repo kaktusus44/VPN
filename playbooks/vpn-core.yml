@@ -15,8 +15,8 @@
     - unbound_dns
     - xray_reality
     - mtproto_proxy
-    - socks5_proxy
-    - telegram_proxy_export
+    - http_proxy
+    - proxy_export
     - vpn_clients
   post_tasks:
     - name: Apply changed VPN configurations before readiness checks
@@ -28,9 +28,17 @@
         - xray
         - unbound
       changed_when: false
+    - name: Check optional HTTP CONNECT proxy
+      ansible.builtin.command: systemctl is-active tinyproxy
+      when: install_http_proxy | bool
+      changed_when: false
     - name: Check generated client artifacts
       ansible.builtin.command: "test -s {{ item }}"
       loop:
         - "{{ export_amnezia_vpn_links_path }}"
         - "{{ export_xray_links_path }}"
+      changed_when: false
+    - name: Check optional proxy access export
+      ansible.builtin.command: "test -s {{ proxy_access_path }}"
+      when: install_mtproto | bool or install_http_proxy | bool
       changed_when: false
