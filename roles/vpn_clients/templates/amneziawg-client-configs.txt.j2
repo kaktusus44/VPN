@@ -3,12 +3,12 @@
 ### client-{{ '%03d' | format(client_key.item) }} {{ vpn_server_role }} amneziawg_config
 [Interface]
 PrivateKey = {{ client_key.content | b64decode | trim }}
-Address = 10.8.0.{{ client_key.item + 1 }}/32{{ ', fd00:8::' ~ (client_key.item + 1) ~ '/128' if vpn_enable_ipv6 | bool else '' }}
-DNS = {{ unbound_ipv4_listen }}{{ ', ' ~ unbound_ipv6_listen if vpn_enable_ipv6 | bool else '' }}
+Address = 10.8.0.{{ client_key.item + 1 }}/32
+DNS = {{ unbound_ipv4_listen }}
 
 [Peer]
 PublicKey = {{ vpn_server_public_key }}
-AllowedIPs = 0.0.0.0/0{{ ', ::/0' if vpn_enable_ipv6 | bool else '' }}
+AllowedIPs = 0.0.0.0/0
 Endpoint = {{ vpn_public_endpoint }}:{{ awg_port }}
 PersistentKeepalive = 25
 

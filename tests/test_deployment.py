@@ -90,7 +90,10 @@ class ConfigTests(unittest.TestCase):
                 return output.getvalue()
 
             self.assertIn('server_changed=true', generate())
-            self.assertIn('AllowedIPs = 0.0.0.0/0, ::/0', (state/'client-001.awg.conf').read_text())
+            client_config = (state/'client-001.awg.conf').read_text()
+            self.assertIn('AllowedIPs = 0.0.0.0/0', client_config)
+            self.assertNotIn('::/0', client_config)
+            self.assertNotIn('fd00:8::', client_config)
             original_key = (state/'client-001.key').read_text()
             self.assertIn('changed=false server_changed=false', generate())
             self.assertEqual(stops, [])

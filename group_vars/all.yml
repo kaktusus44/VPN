@@ -5,7 +5,7 @@ vpn_admin_user: vpnadmin
 vpn_allowed_ssh_sources:
   - 0.0.0.0/0
 
-vpn_enable_ipv6: true
+vpn_enable_ipv6: false
 vpn_public_tcp_ports:
   - 22
   - 8443
