@@ -67,6 +67,19 @@
     proto: tcp
   loop: "{{ vpn_forbidden_public_ports }}"
 
+- name: Allow VPN clients to query the internal DNS resolver
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface_in: "{{ awg_interface }}"
+    from_ip: "{{ awg_ipv4_network }}"
+    to_ip: "{{ unbound_ipv4_listen }}"
+    port: "53"
+    proto: "{{ item }}"
+  loop:
+    - udp
+    - tcp
+
 - name: Allow VPN clients to route IPv4 traffic through the server
   community.general.ufw:
     rule: allow
